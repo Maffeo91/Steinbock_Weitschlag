@@ -53,7 +53,7 @@ elRekord.textContent=rekord+' m';
 const PX_PRO_M=10,G=0.34,BOCK_X=200,FALL_X=BOCK_X+50,KANTE=230;
 const START_TEXT='Tippen oder Leertaste: Das Murmeli springt vom Felsen (Esc: neu starten). Nochmals tippen: Schlagen! Im Flug tippen: flattern.';
 let halten=false,energie=1;
-let zustand='bereit',ball,schwung=0,schwingt=false,kamera=0,weite=0,meldung='',welt=[],haufen=[];
+let zustand='bereit',ball,schwung=0,schwingt=false,kamera=0,weite=0,meldung='',welt=[],haufen=[],schanzen=[],tannen=[],guetzli=[],funken=[];
 const flocken=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+0.6,v:Math.random()*0.4+0.2}));
 
 // Strecke: Eisflächen (rutschen weit) und Schneehaufen (bremsen) im Wechsel
@@ -61,7 +61,13 @@ function baueWelt(){welt=[];haufen=[];let x=BOCK_X+250;
   while(x<BOCK_X+PX_PRO_M*2000){
     const eis=180+Math.random()*420;welt.push({a:x,b:x+eis});x+=eis+120+Math.random()*380;
     if(Math.random()<0.7){haufen.push({x:x-60,h:14+Math.random()*16,w:30+Math.random()*20,getroffen:false})}
-  }}
+  }
+  // Schanzen und Tannen auf dem Boden, Guetzli in der Luft
+  schanzen=[];tannen=[];guetzli=[];funken=[];
+  for(let x=BOCK_X+900+Math.random()*400;x<BOCK_X+PX_PRO_M*2000;x+=700+Math.random()*900){
+    if(Math.random()<0.55)schanzen.push({x,w:70,h:30,benutzt:false});else tannen.push({x,s:0.8+Math.random()*0.4,getroffen:false})}
+  for(let x=BOCK_X+450;x<BOCK_X+PX_PRO_M*2000;x+=260+Math.random()*420)guetzli.push({x,y:BODEN-90-Math.random()*240,weg:false})
+}
 function aufEis(x){for(const s of welt){if(x>=s.a&&x<=s.b)return true;if(s.a>x)break}return false}
 
 function neu(){baueWelt();ball={x:FALL_X,y:BODEN-KANTE-12,vx:0,vy:0,r:11,dreh:0,taumel:0,rutscht:false,steckt:false};schwung=0;schwingt=false;kamera=0;weite=0;meldung='';zustand='bereit';energie=1;
@@ -109,6 +115,12 @@ function schritt(){
     if(ball.laedt)energie=Math.min(1,energie+0.2/60);
     ball.x+=ball.vx;ball.y+=ball.vy;
     if(ball.taumel>0){ball.taumel--;ball.dreh+=0.3}else ball.dreh=0;
+    for(const gz of guetzli){if(!gz.weg&&Math.hypot(ball.x-gz.x,ball.y-gz.y)<ball.r+14){
+      gz.weg=true;energie=Math.min(1,energie+0.4);ball.vx+=0.8;funken.push({x:gz.x,y:gz.y,t:40});elHinweis.textContent='Guetzli! +2 Flügelschläge'}}
+    for(const sz of schanzen){if(!sz.benutzt&&ball.vx>0&&ball.x>sz.x-sz.w&&ball.x<sz.x&&ball.y>BODEN-sz.h-ball.r){
+      sz.benutzt=true;ball.rutscht=false;ball.y=BODEN-sz.h-ball.r;ball.vy=-Math.max(6,Math.abs(ball.vx)*0.8);ball.vx*=1.05;elHinweis.textContent='Schanze!'}}
+    for(const tn of tannen){if(!tn.getroffen&&Math.abs(ball.x-tn.x)<14*tn.s&&ball.y>BODEN-80*tn.s){
+      tn.getroffen=true;ball.rutscht=false;ball.vx*=0.15;ball.vy=-2.5;ball.taumel=20;elHinweis.textContent='Autsch, eine Tanne!'}}
     for(const hf of haufen){if(!hf.getroffen&&Math.abs(ball.x-hf.x)<hf.w*0.6&&ball.y>BODEN-hf.h-ball.r){
       hf.getroffen=true;ball.rutscht=false;ball.vx*=0.55;ball.vy=-Math.max(3,Math.abs(ball.vx)*0.5);ball.taumel=25;elHinweis.textContent='Schneehaufen! Abgehoben.'}}
     if(!ball.rutscht&&ball.y>BODEN-ball.r){ball.y=BODEN-ball.r;
@@ -139,6 +151,12 @@ function zeichne(){
   ctx.fillStyle='#c9d6e3';ctx.fillRect(kamera-10,BODEN,W+20,4);
   for(const s of welt){if(s.b<kamera||s.a>kamera+W)continue;ctx.fillStyle='#a9d8f0';ctx.fillRect(s.a,BODEN,s.b-s.a,7);
     ctx.fillStyle='#e6f6ff';for(let x=s.a+20;x<s.b-10;x+=60)ctx.fillRect(x,BODEN+2,22,2)}
+  for(const sz of schanzen){if(sz.x<kamera-80||sz.x>kamera+W+80)continue;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(sz.x-sz.w,BODEN);ctx.quadraticCurveTo(sz.x-12,BODEN-4,sz.x,BODEN-sz.h);ctx.lineTo(sz.x,BODEN);ctx.fill();
+    ctx.strokeStyle='#7fb2d6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sz.x-sz.w,BODEN);ctx.quadraticCurveTo(sz.x-12,BODEN-4,sz.x,BODEN-sz.h);ctx.stroke()}
+  for(const tn of tannen){if(tn.x<kamera-80||tn.x>kamera+W+80)continue;tanne(tn.x,BODEN,tn.s)}
+  for(const gz of guetzli){if(gz.weg||gz.x<kamera-40||gz.x>kamera+W+40)continue;stern(gz.x,gz.y+Math.sin(Date.now()/400+gz.x)*4)}
+  ctx.font='700 15px Rubik, system-ui, sans-serif';ctx.textAlign='center';
+  for(const f of funken){if(f.t<=0)continue;f.t--;ctx.fillStyle='rgba(242,182,50,'+(f.t/40)+')';ctx.fillText('+2',f.x,f.y-(40-f.t)*0.8)}
   for(const hf of haufen){if(hf.x<kamera-60||hf.x>kamera+W+60)continue;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(hf.x,BODEN,hf.w,hf.h,0,Math.PI,0);ctx.fill();
     ctx.strokeStyle='#c9d6e3';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hf.x,BODEN,hf.w,hf.h,0,Math.PI,0);ctx.stroke()}
   ctx.font='600 13px Rubik, system-ui, sans-serif';ctx.textAlign='center';
@@ -157,6 +175,12 @@ function zeichne(){
 function puste(){const bw=Math.min(160,W-32),bx=(W-bw)/2,by=Math.max(70,H*0.12);
   ctx.fillStyle='#0e1b2bcc';ctx.fillRect(bx-3,by-3,bw+6,14);ctx.fillStyle=ball.flap>0?'#7fd3ff':'#4f9fd0';ctx.fillRect(bx,by,bw*energie,8);
   ctx.font='600 12px Rubik, system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#f4f7fa';ctx.fillText((energie>=0.2?'Flattern: tippen ('+Math.floor(energie*5+1e-6)+' übrig)':'Keine Puste mehr')+(ball.laedt?' · lädt auf':''),W/2,by-8)}
+function stern(x,y){ctx.save();ctx.translate(x,y);ctx.fillStyle='#c98b3c';ctx.beginPath();
+  for(let i=0;i<10;i++){const r=i%2?6:13,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff6e0';ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?3.5:8,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+function tanne(x,y,s){ctx.fillStyle='#5b3d26';ctx.fillRect(x-4*s,y-14*s,8*s,14*s);ctx.fillStyle='#1f5c3e';
+  for(const [w,h,o] of [[30,36,10],[24,32,34],[17,28,56]]){ctx.beginPath();ctx.moveTo(x-w*s,y-o*s);ctx.lineTo(x,y-(o+h)*s);ctx.lineTo(x+w*s,y-o*s);ctx.fill()}
+  ctx.fillStyle='#f4f7fa';ctx.beginPath();ctx.moveTo(x-7*s,y-74*s);ctx.lineTo(x,y-84*s);ctx.lineTo(x+7*s,y-74*s);ctx.fill()}
 function felsen(){const y=BODEN-KANTE;
   ctx.fillStyle='#5d6b78';ctx.beginPath();ctx.moveTo(BOCK_X-190,BODEN);ctx.lineTo(BOCK_X-170,y+40);ctx.lineTo(BOCK_X-120,y+10);ctx.lineTo(BOCK_X-80,y+60);ctx.lineTo(BOCK_X-70,BODEN);ctx.fill();
   ctx.fillStyle='#6f7e8c';ctx.beginPath();ctx.moveTo(BOCK_X-170,y+30);ctx.lineTo(FALL_X+12,y+4);ctx.lineTo(FALL_X+8,y+22);ctx.lineTo(BOCK_X-100,y+42);ctx.fill();
