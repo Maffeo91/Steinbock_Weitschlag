@@ -72,7 +72,11 @@ function baueWelt(){welt=[];haufen=[];let x=BOCK_X+250;
   schanzen=[];tannen=[];guetzli=[];funken=[];
   for(let x=BOCK_X+900+Math.random()*400;x<BOCK_X+PX_PRO_M*2000;x+=700+Math.random()*900){
     if(Math.random()<0.55)schanzen.push({x,w:70,h:30,benutzt:false});else tannen.push({x,s:0.8+Math.random()*0.4,getroffen:false})}
-  for(let x=BOCK_X+450;x<BOCK_X+PX_PRO_M*2000;x+=260+Math.random()*420)guetzli.push({x,y:BODEN-90-Math.random()*240,weg:false})
+  // Zimtsterne über die ganze Höhe verteilt, ab und zu als Säule übereinander
+  const oben=Math.max(60,H*0.1),unten=BODEN-50;
+  for(let x=BOCK_X+450;x<BOCK_X+PX_PRO_M*2000;x+=220+Math.random()*380){
+    if(Math.random()<0.2){const y0=oben+Math.random()*(unten-oben-120);for(let k=0;k<3;k++)guetzli.push({x,y:y0+k*45,weg:false})}
+    else guetzli.push({x,y:oben+Math.random()*(unten-oben),weg:false})}
 }
 function aufEis(x){for(const s of welt){if(x>=s.a&&x<=s.b)return true;if(s.a>x)break}return false}
 
