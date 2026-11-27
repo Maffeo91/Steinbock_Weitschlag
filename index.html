@@ -237,16 +237,17 @@ function murmeli(x,y){ctx.save();ctx.translate(x,y);ctx.fillStyle='#9a7350';ctx.
   ctx.fillStyle='#2b1d12';ctx.beginPath();ctx.arc(7,-35,1.5,0,7);ctx.fill();
   const arm=zustand==='bereit'?0.3:-0.2;ctx.strokeStyle='#9a7350';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(6,-20);ctx.lineTo(6+Math.cos(arm)*14,-20+Math.sin(arm)*14);ctx.stroke();ctx.restore()}
 
-// Bestenliste für alle: nur in der Claude-Version (gemeinsame Ablage), sonst bleibt sie verborgen
-let bdb=null,uid=null,meinBest=0;
+// Bestenliste für alle: in der Claude-Version über die gemeinsame Ablage, sonst (GitHub) über Supabase
+const SUPA_URL='https://wviqriaiwnrzgyflikgw.supabase.co',SUPA_KEY='sb_publishable_1xjmdgdtDynineCG0ObZ1g_vk06q-dr'; // öffentlicher Schlüssel, darf im Code stehen
+let bdb=null,uid=null,meinBest=0,supa=false;
 const elListe=document.getElementById('liste'),elTop=document.getElementById('top'),elName=document.getElementById('spitzname');
 try{elName.value=localStorage.getItem('steinbock-name')||''}catch(e){}
 function spitzname(){return (elName.value.trim()||'Anonym').slice(0,16)}
 elName.addEventListener('change',()=>{try{localStorage.setItem('steinbock-name',elName.value.trim())}catch(e){}
-  if(bdb&&uid&&meinBest>0)bdb.collection('rekorde').doc(uid).update({name:spitzname()}).catch(()=>{})});
+  if(!supa&&bdb&&uid&&meinBest>0)bdb.collection('rekorde').doc(uid).update({name:spitzname()}).catch(()=>{})});
 (async()=>{try{
-  if(!window.claude||!window.claude.use)return;
-  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;
+  if(!window.claude||!window.claude.use){starteSupa();return}
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){starteSupa();return}
   uid=await u.id();if(!uid)return;bdb=d;elListe.hidden=false;
   d.collection('rekorde').orderBy('weite','desc').limit(5).onSnapshot(s=>{
     elTop.textContent='';
@@ -257,7 +258,23 @@ elName.addEventListener('change',()=>{try{localStorage.setItem('steinbock-name',
   },()=>{});
   const mein=await d.collection('rekorde').doc(uid).get();if(mein.exists)meinBest=Number((mein.data()||{}).weite)||0;
 }catch(e){}})();
-function rekordMelden(w){if(!bdb||!uid||w<=meinBest)return;meinBest=w;
+function zeigeListe(eintraege,eigen){elTop.textContent='';
+  eintraege.forEach((v,i)=>{const li=document.createElement('li');
+    li.textContent=(i+1)+'. '+String(v.name||'Anonym').slice(0,16)+' · '+(Math.round(Number(v.weite))||0)+' m';
+    if(eigen(v))li.className='ich';elTop.appendChild(li)});
+  if(!eintraege.length){const li=document.createElement('li');li.textContent='Noch leer, schlag als Erste zu!';elTop.appendChild(li)}}
+// Supabase: alle lesen, neue Rekorde werden angehängt; pro Name zählt der beste
+async function ladeSupa(){try{
+  const r=await fetch(SUPA_URL+'/rest/v1/rekorde?select=name,weite&order=weite.desc&limit=100',{headers:{apikey:SUPA_KEY}});
+  if(!r.ok)return;const rows=await r.json(),gesehen=new Set(),top=[];
+  for(const v of rows){const n=String(v.name||'');if(gesehen.has(n))continue;gesehen.add(n);top.push(v);if(top.length===5)break}
+  elListe.hidden=false;zeigeListe(top,v=>v.name===spitzname())}catch(e){}}
+function starteSupa(){supa=true;meinBest=rekord;ladeSupa();setInterval(ladeSupa,30000)}
+function rekordMelden(w){
+  if(supa){if(w<=meinBest||w<1)return;meinBest=w;
+    fetch(SUPA_URL+'/rest/v1/rekorde',{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({name:spitzname(),weite:Math.min(3000,w)})}).then(ladeSupa).catch(()=>{});return}
+  if(!bdb||!uid||w<=meinBest)return;meinBest=w;
   bdb.collection('rekorde').doc(uid).set({name:spitzname(),weite:w,datum:Date.now()}).catch(()=>{})}
 
 // Feste Spielzeit: 60 Rechenschritte pro Sekunde, egal ob der Bildschirm 60 oder 120 Hz hat

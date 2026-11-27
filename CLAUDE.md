@@ -7,7 +7,7 @@ Grundregeln (Sprache, Dateinamen, Datenschutz) stehen in `../CLAUDE.md`.
 
 - Alles bleibt in `index.html`, solange es übersichtlich ist. Dazu `manifest.json` und `icon.svg` (installierbar als Web-App).
 - Muss auf dem Mac (Leertaste, Maus) und auf dem Handy (Tippen, Halten) spielbar bleiben.
-- Rekord liegt im `localStorage` des Browsers.
+- Rekord liegt im `localStorage` des Browsers. Gemeinsame Bestenliste: GitHub-Version über Supabase (Projekt `steinbock-weitschlag`, Ref `wviqriaiwnrzgyflikgw`, Zürich, Gratis-Plan; Tabelle und Regeln in `supabase/bestenliste.sql`: alle lesen und anhängen, niemand ändert oder löscht). Im Code steht nur der öffentliche Schlüssel (`sb_publishable_…`), nie den geheimen. Artifact-Version über die Claude-Ablage (`rekorde`).
 - Eigene Figuren und Grafik (Steinbock, Murmeli). Mechanik angelehnt an Weitschlag-Spiele, aber keine Figuren, Namen oder Grafik bestehender Spiele übernehmen.
 - Artifact-Version: https://claude.ai/artifact/69Pw4YjFV4JrTm2hCEygc7 (gleiche Seite ohne HTML-Gerüst). Bei Änderungen beide nachziehen.
 - Am Ende einer Sitzung den Steckbrief `../lifeos/Projekte/Steinbock_Weitschlag.md` nachführen.
