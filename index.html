@@ -23,7 +23,7 @@
 html,body{height:100%}
 body{background:var(--nacht);color:var(--text);font-family:var(--body);overflow:hidden;
   padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
-#spiel{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#spiel{outline:none;display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 .anzeige{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;justify-content:space-between;
   gap:12px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
 .wert{font-family:var(--display);font-size:clamp(20px,4vw,32px);line-height:1;font-variant-numeric:tabular-nums}
@@ -33,12 +33,12 @@ body{background:var(--nacht);color:var(--text);font-family:var(--body);overflow:
   font-size:clamp(14px,2.6vw,18px);font-weight:600;pointer-events:none;text-shadow:0 1px 3px #0008;padding-inline:16px}
 </style>
 
-<canvas id="spiel" aria-label="Spielfeld: Ein Steinbock schlägt mit dem Hockeyschläger das Murmeli weit über den Hang"></canvas>
+<canvas id="spiel" tabindex="0" aria-label="Spielfeld: Ein Steinbock schlägt mit dem Hockeyschläger das Murmeli weit über den Hang"></canvas>
 <div class="anzeige">
   <div><div class="etikett">Weite</div><div class="wert" id="weite">0 m</div></div>
   <div class="rechts"><div class="etikett">Rekord</div><div class="wert" id="rekord">0 m</div></div>
 </div>
-<div id="hinweis">Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug tippen: flattern.</div>
+<div id="hinweis">Tippen oder Leertaste: Das Murmeli springt vom Felsen (Esc: neu starten). Nochmals tippen: Schlagen! Im Flug tippen: flattern.</div>
 
 <script>
 const cv=document.getElementById('spiel'),ctx=cv.getContext('2d');
@@ -51,7 +51,7 @@ let rekord=0;try{rekord=+localStorage.getItem('steinbock-rekord')||0}catch(e){}
 elRekord.textContent=rekord+' m';
 
 const PX_PRO_M=10,G=0.34,BOCK_X=200,FALL_X=BOCK_X+50,KANTE=230;
-const START_TEXT='Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug tippen: flattern.';
+const START_TEXT='Tippen oder Leertaste: Das Murmeli springt vom Felsen (Esc: neu starten). Nochmals tippen: Schlagen! Im Flug tippen: flattern.';
 let halten=false,energie=1;
 let zustand='bereit',ball,schwung=0,schwingt=false,kamera=0,weite=0,meldung='',welt=[],haufen=[];
 const flocken=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+0.6,v:Math.random()*0.4+0.2}));
@@ -86,10 +86,15 @@ function pruefeTreffer(){
   ball.vx=Math.cos(winkel)*v;ball.vy=-Math.sin(winkel)*v;
   zustand='flug';meldung=q>0.9?'Perfekt getroffen!':q>0.6?'Guter Schlag!':'Knapp erwischt';elHinweis.textContent=meldung+' Tippen: flattern!';
 }
-cv.addEventListener('pointerdown',e=>{e.preventDefault();halten=true;aktion()});
+// Fokus holen, damit die Tastatur auch im eingebetteten Fenster ankommt
+function fokus(){try{window.focus();cv.focus({preventScroll:true})}catch(e){}}
+fokus();
+cv.addEventListener('pointerdown',e=>{e.preventDefault();fokus();halten=true;aktion()});
 addEventListener('pointerup',()=>{halten=false});addEventListener('pointercancel',()=>{halten=false});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')halten=false});
-addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();halten=true;aktion()}});
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'){e.preventDefault();neu();return}
+  if((e.code==='Space'||e.key===' '||e.code==='Enter')&&!e.repeat){e.preventDefault();halten=true;aktion()}});
 
 function schritt(){
   if(schwingt&&schwung<1)schwung=Math.min(1,schwung+0.14);

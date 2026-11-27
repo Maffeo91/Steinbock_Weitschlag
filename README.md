@@ -11,6 +11,6 @@ Ein kleines Browserspiel für den Winter: Das Murmeli springt vom Felsen, der St
 3. Im Flug tippen: Das Murmeli schlägt mit den Armen wie mit Flügeln und gewinnt Höhe, höchstens fünfmal.
 4. Flach landen gibt eine Bauchlandung mit langer Rutschpartie. Eis rutscht weit, Schneehaufen bremsen. Wer steil landet, steckt kopfüber im Schnee.
 
-Der Rekord bleibt im Browser gespeichert. Auf dem Handy lässt sich das Spiel über «Zum Home-Bildschirm» wie eine App installieren.
+Mit Esc startest du jederzeit neu. Der Rekord bleibt im Browser gespeichert. Auf dem Handy lässt sich das Spiel über «Zum Home-Bildschirm» wie eine App installieren.
 
 Eine einzige HTML-Datei, ohne Abhängigkeiten ausser Google Fonts.
