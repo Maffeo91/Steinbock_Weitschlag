@@ -29,6 +29,11 @@ body{background:var(--nacht);color:var(--text);font-family:var(--body);overflow:
 .wert{font-family:var(--display);font-size:clamp(20px,4vw,32px);line-height:1;font-variant-numeric:tabular-nums}
 .etikett{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
 .rechts{text-align:right}
+#liste{pointer-events:auto;margin-top:12px;font-size:13px}
+#top{list-style:none;margin:4px 0 6px;padding:0;font-variant-numeric:tabular-nums;line-height:1.55}
+#top li.ich{color:var(--gold);font-weight:600}
+#spitzname{width:9em;font:inherit;font-size:13px;padding:4px 8px;border-radius:6px;border:1px solid #ffffff40;background:#0e1b2bcc;color:var(--text);text-align:right}
+#spitzname:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 #hinweis{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;
   font-size:clamp(14px,2.6vw,18px);font-weight:600;pointer-events:none;text-shadow:0 1px 3px #0008;padding-inline:16px}
 </style>
@@ -36,7 +41,8 @@ body{background:var(--nacht);color:var(--text);font-family:var(--body);overflow:
 <canvas id="spiel" tabindex="0" aria-label="Spielfeld: Ein Steinbock schlägt mit dem Hockeyschläger das Murmeli weit über den Hang"></canvas>
 <div class="anzeige">
   <div><div class="etikett">Weite</div><div class="wert" id="weite">0 m</div></div>
-  <div class="rechts"><div class="etikett">Rekord</div><div class="wert" id="rekord">0 m</div></div>
+  <div class="rechts"><div class="etikett">Rekord</div><div class="wert" id="rekord">0 m</div>
+    <div id="liste" hidden><div class="etikett">Bestenliste</div><ol id="top"></ol><input id="spitzname" maxlength="16" placeholder="Dein Name" aria-label="Dein Name für die Bestenliste"></div></div>
 </div>
 <div id="hinweis">Tippen oder Leertaste: Das Murmeli springt vom Felsen (Esc: neu starten). Nochmals tippen: Schlagen! Im Flug tippen: flattern.</div>
 
@@ -99,6 +105,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();fokus();halten=true;akt
 addEventListener('pointerup',()=>{halten=false});addEventListener('pointercancel',()=>{halten=false});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter')halten=false});
 addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
   if(e.code==='Escape'){e.preventDefault();neu();return}
   if((e.code==='Space'||e.key===' '||e.code==='Enter')&&!e.repeat){e.preventDefault();halten=true;aktion()}});
 
@@ -135,7 +142,7 @@ function schritt(){
   const zk=Math.max(0,ball.x-W*0.4);kamera+=(zk-kamera)*0.12;
   for(const f of flocken){f.y+=f.v/H*6;if(f.y>1)f.y=0}
 }
-function beenden(){if(zustand==='ende')return;zustand='ende';let txt=(ball.steckt?'Kopfüber im Schnee! ':'')+weite+' m!';
+function beenden(){if(zustand==='ende')return;zustand='ende';rekordMelden(weite);let txt=(ball.steckt?'Kopfüber im Schnee! ':'')+weite+' m!';
   if(weite>rekord){rekord=weite;try{localStorage.setItem('steinbock-rekord',rekord)}catch(e){}elRekord.textContent=rekord+' m';txt='Neuer Rekord: '+txt}
   elHinweis.textContent=txt+' Tippen für einen neuen Versuch.'}
 
@@ -230,8 +237,34 @@ function murmeli(x,y){ctx.save();ctx.translate(x,y);ctx.fillStyle='#9a7350';ctx.
   ctx.fillStyle='#2b1d12';ctx.beginPath();ctx.arc(7,-35,1.5,0,7);ctx.fill();
   const arm=zustand==='bereit'?0.3:-0.2;ctx.strokeStyle='#9a7350';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(6,-20);ctx.lineTo(6+Math.cos(arm)*14,-20+Math.sin(arm)*14);ctx.stroke();ctx.restore()}
 
-function loop(){schritt();zeichne();requestAnimationFrame(loop)}
-loop();
+// Bestenliste für alle: nur in der Claude-Version (gemeinsame Ablage), sonst bleibt sie verborgen
+let bdb=null,uid=null,meinBest=0;
+const elListe=document.getElementById('liste'),elTop=document.getElementById('top'),elName=document.getElementById('spitzname');
+try{elName.value=localStorage.getItem('steinbock-name')||''}catch(e){}
+function spitzname(){return (elName.value.trim()||'Anonym').slice(0,16)}
+elName.addEventListener('change',()=>{try{localStorage.setItem('steinbock-name',elName.value.trim())}catch(e){}
+  if(bdb&&uid&&meinBest>0)bdb.collection('rekorde').doc(uid).update({name:spitzname()}).catch(()=>{})});
+(async()=>{try{
+  if(!window.claude||!window.claude.use)return;
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;
+  uid=await u.id();if(!uid)return;bdb=d;elListe.hidden=false;
+  d.collection('rekorde').orderBy('weite','desc').limit(5).onSnapshot(s=>{
+    elTop.textContent='';
+    s.docs.forEach((doc,i)=>{const v=doc.data()||{},li=document.createElement('li');
+      li.textContent=(i+1)+'. '+String(v.name||'Anonym').slice(0,16)+' · '+(Math.round(Number(v.weite))||0)+' m';
+      if(doc.id===uid)li.className='ich';elTop.appendChild(li)});
+    if(s.empty){const li=document.createElement('li');li.textContent='Noch leer, schlag als Erste zu!';elTop.appendChild(li)}
+  },()=>{});
+  const mein=await d.collection('rekorde').doc(uid).get();if(mein.exists)meinBest=Number((mein.data()||{}).weite)||0;
+}catch(e){}})();
+function rekordMelden(w){if(!bdb||!uid||w<=meinBest)return;meinBest=w;
+  bdb.collection('rekorde').doc(uid).set({name:spitzname(),weite:w,datum:Date.now()}).catch(()=>{})}
+
+// Feste Spielzeit: 60 Rechenschritte pro Sekunde, egal ob der Bildschirm 60 oder 120 Hz hat
+let letzte=0,rest=0;const SCHRITT=1000/60;
+function loop(t){if(!letzte)letzte=t;rest+=Math.min(100,t-letzte);letzte=t;
+  while(rest>=SCHRITT){schritt();rest-=SCHRITT}zeichne();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
 </script>
 
 </html>
