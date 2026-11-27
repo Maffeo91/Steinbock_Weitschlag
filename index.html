@@ -38,7 +38,7 @@ body{background:var(--nacht);color:var(--text);font-family:var(--body);overflow:
   <div><div class="etikett">Weite</div><div class="wert" id="weite">0 m</div></div>
   <div class="rechts"><div class="etikett">Rekord</div><div class="wert" id="rekord">0 m</div></div>
 </div>
-<div id="hinweis">Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug gedrückt halten: gleiten.</div>
+<div id="hinweis">Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug tippen: flattern.</div>
 
 <script>
 const cv=document.getElementById('spiel'),ctx=cv.getContext('2d');
@@ -51,7 +51,7 @@ let rekord=0;try{rekord=+localStorage.getItem('steinbock-rekord')||0}catch(e){}
 elRekord.textContent=rekord+' m';
 
 const PX_PRO_M=10,G=0.34,BOCK_X=200,FALL_X=BOCK_X+50,KANTE=230;
-const START_TEXT='Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug gedrückt halten: gleiten.';
+const START_TEXT='Tippen oder Leertaste: Das Murmeli springt vom Felsen. Nochmals tippen: Schlagen! Im Flug tippen: flattern.';
 let halten=false,energie=1;
 let zustand='bereit',ball,schwung=0,schwingt=false,kamera=0,weite=0,meldung='',welt=[],haufen=[];
 const flocken=Array.from({length:80},()=>({x:Math.random(),y:Math.random(),r:Math.random()*2+0.6,v:Math.random()*0.4+0.2}));
@@ -71,6 +71,9 @@ neu();
 function aktion(){
   if(zustand==='bereit'){zustand='fall';ball.vy=-3.5;elHinweis.textContent='Schlagen!'}
   else if(zustand==='fall'&&!schwingt){schwingt=true;schwung=0;pruefeTreffer()}
+  else if(zustand==='flug'&&!ball.rutscht&&ball.taumel===0&&energie>0.01){
+    // Flügelschlag: Auftrieb und etwas Schub, kostet Puste (5 Schläge)
+    ball.vy=Math.min(ball.vy*0.3,0)-5;ball.vx+=0.6;energie=Math.max(0,energie-0.2);ball.flap=14;elHinweis.textContent='Flatter!'}
   else if(zustand==='ende'){neu()}
 }
 function pruefeTreffer(){
@@ -81,7 +84,7 @@ function pruefeTreffer(){
   let winkel=Math.max(6,Math.min(62,32-dy*0.45))*Math.PI/180;
   const v=11+q*q*29+Math.random()*1.5;
   ball.vx=Math.cos(winkel)*v;ball.vy=-Math.sin(winkel)*v;
-  zustand='flug';meldung=q>0.9?'Perfekt getroffen!':q>0.6?'Guter Schlag!':'Knapp erwischt';elHinweis.textContent=meldung+' Gedrückt halten: gleiten!';
+  zustand='flug';meldung=q>0.9?'Perfekt getroffen!':q>0.6?'Guter Schlag!':'Knapp erwischt';elHinweis.textContent=meldung+' Tippen: flattern!';
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();halten=true;aktion()});
 addEventListener('pointerup',()=>{halten=false});addEventListener('pointercancel',()=>{halten=false});
@@ -94,12 +97,8 @@ function schritt(){
     ball.vy+=G*0.9;ball.y+=ball.vy;ball.dreh+=0.15;
     if(ball.y>BODEN-ball.r){ball.y=BODEN-ball.r;zustand='ende';elHinweis.textContent=(meldung||'Verpasst!')+' Tippen für einen neuen Versuch.'}
   }else if(zustand==='flug'){
-    ball.gleitet=false;
-    if(!ball.rutscht){
-      // Steuern: gedrückt halten = Arme ausbreiten und gleiten, solange Puste da ist
-      if(halten&&energie>0&&ball.taumel===0){ball.gleitet=true;energie=Math.max(0,energie-0.006);
-        ball.vy+=G*0.3;if(ball.vy>1.2)ball.vy*=0.9;ball.vx*=0.997}
-      else{ball.vy+=G;ball.vx*=0.9985}}
+    if(!ball.rutscht){ball.vy+=G;ball.vx*=0.9985}
+    if(ball.flap>0)ball.flap--;
     ball.x+=ball.vx;ball.y+=ball.vy;
     if(ball.taumel>0){ball.taumel--;ball.dreh+=0.3}else ball.dreh=0;
     for(const hf of haufen){if(!hf.getroffen&&Math.abs(ball.x-hf.x)<hf.w*0.6&&ball.y>BODEN-hf.h-ball.r){
@@ -148,8 +147,8 @@ function zeichne(){
   ctx.restore();
 }
 function puste(){const bw=Math.min(160,W-32),bx=(W-bw)/2,by=Math.max(70,H*0.12);
-  ctx.fillStyle='#0e1b2bcc';ctx.fillRect(bx-3,by-3,bw+6,14);ctx.fillStyle=ball.gleitet?'#7fd3ff':'#4f9fd0';ctx.fillRect(bx,by,bw*energie,8);
-  ctx.font='600 12px Rubik, system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#f4f7fa';ctx.fillText(energie>0?'Gleiten (gedrückt halten)':'Keine Puste mehr',W/2,by-8)}
+  ctx.fillStyle='#0e1b2bcc';ctx.fillRect(bx-3,by-3,bw+6,14);ctx.fillStyle=ball.flap>0?'#7fd3ff':'#4f9fd0';ctx.fillRect(bx,by,bw*energie,8);
+  ctx.font='600 12px Rubik, system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#f4f7fa';ctx.fillText(energie>0.01?'Flattern: tippen ('+Math.round(energie*5)+' übrig)':'Keine Puste mehr',W/2,by-8)}
 function felsen(){const y=BODEN-KANTE;
   ctx.fillStyle='#5d6b78';ctx.beginPath();ctx.moveTo(BOCK_X-190,BODEN);ctx.lineTo(BOCK_X-170,y+40);ctx.lineTo(BOCK_X-120,y+10);ctx.lineTo(BOCK_X-80,y+60);ctx.lineTo(BOCK_X-70,BODEN);ctx.fill();
   ctx.fillStyle='#6f7e8c';ctx.beginPath();ctx.moveTo(BOCK_X-170,y+30);ctx.lineTo(FALL_X+12,y+4);ctx.lineTo(FALL_X+8,y+22);ctx.lineTo(BOCK_X-100,y+42);ctx.fill();
@@ -174,7 +173,8 @@ function flieger(){const b=ball,B='#9a7350',H2='#d8bf9b',D='#2b1d12';
     ctx.fillStyle=D;ctx.beginPath();ctx.arc(23,-4,1.5,0,7);ctx.fill();ctx.beginPath();ctx.arc(27,-1,1.2,0,7);ctx.fill();
     ctx.strokeStyle=B;ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
     if(liegt){ctx.moveTo(10,4);ctx.lineTo(26,7);ctx.moveTo(-12,4);ctx.lineTo(-24,6)}
-    else if(b.gleitet){ctx.moveTo(6,-4);ctx.lineTo(8,-22);ctx.moveTo(6,4);ctx.lineTo(8,22);ctx.moveTo(-8,-4);ctx.lineTo(-12,-16);ctx.moveTo(-8,4);ctx.lineTo(-12,16)}
+    else if(b.flap>0){const s=Math.sin((14-b.flap)/14*Math.PI*2),w=-1.3-s*0.9;
+      ctx.moveTo(4,-5);ctx.lineTo(4+Math.cos(w)*20,-5+Math.sin(w)*20);ctx.moveTo(4,5);ctx.lineTo(4+Math.cos(-w)*20,5+Math.sin(-w)*20)}
     else{const f=Math.sin(Date.now()/60)*0.5;ctx.moveTo(6,-4);ctx.lineTo(10+Math.cos(-1.6+f)*12,-4+Math.sin(-1.6+f)*12);ctx.moveTo(6,4);ctx.lineTo(10+Math.cos(1.6-f)*12,4+Math.sin(1.6-f)*12)}
     ctx.stroke();ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(-27,liegt?-2:-5);ctx.stroke();
     if(b.rutscht&&Math.abs(b.vx)>1){ctx.fillStyle='#ffffffcc';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-22-Math.random()*16,6-Math.random()*8,1.5+Math.random()*2,0,7);ctx.fill()}}}
