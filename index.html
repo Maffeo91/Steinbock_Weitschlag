@@ -71,9 +71,9 @@ neu();
 function aktion(){
   if(zustand==='bereit'){zustand='fall';ball.vy=-3.5;elHinweis.textContent='Schlagen!'}
   else if(zustand==='fall'&&!schwingt){schwingt=true;schwung=0;pruefeTreffer()}
-  else if(zustand==='flug'&&!ball.rutscht&&ball.taumel===0&&energie>0.01){
+  else if(zustand==='flug'&&!ball.rutscht&&ball.taumel===0&&energie>=0.2-1e-6){
     // Flügelschlag: Auftrieb und etwas Schub, kostet Puste (5 Schläge)
-    ball.vy=Math.min(ball.vy*0.3,0)-5;ball.vx+=0.6;energie=Math.max(0,energie-0.2);ball.flap=14;elHinweis.textContent='Flatter!'}
+    ball.vy=Math.min(ball.vy*0.3,0)-5;ball.vx+=0.6;energie=Math.max(0,energie-0.2);ball.flap=14;ball.pause=0;elHinweis.textContent='Flatter!'}
   else if(zustand==='ende'){neu()}
 }
 function pruefeTreffer(){
@@ -104,6 +104,9 @@ function schritt(){
   }else if(zustand==='flug'){
     if(!ball.rutscht){ball.vy+=G;ball.vx*=0.9985}
     if(ball.flap>0)ball.flap--;
+    // Puste lädt auf: nach 1 s ohne Flügelschlag ein Schlag pro Sekunde
+    ball.pause=(ball.pause||0)+1;ball.laedt=!ball.rutscht&&ball.pause>60&&energie<1;
+    if(ball.laedt)energie=Math.min(1,energie+0.2/60);
     ball.x+=ball.vx;ball.y+=ball.vy;
     if(ball.taumel>0){ball.taumel--;ball.dreh+=0.3}else ball.dreh=0;
     for(const hf of haufen){if(!hf.getroffen&&Math.abs(ball.x-hf.x)<hf.w*0.6&&ball.y>BODEN-hf.h-ball.r){
@@ -153,7 +156,7 @@ function zeichne(){
 }
 function puste(){const bw=Math.min(160,W-32),bx=(W-bw)/2,by=Math.max(70,H*0.12);
   ctx.fillStyle='#0e1b2bcc';ctx.fillRect(bx-3,by-3,bw+6,14);ctx.fillStyle=ball.flap>0?'#7fd3ff':'#4f9fd0';ctx.fillRect(bx,by,bw*energie,8);
-  ctx.font='600 12px Rubik, system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#f4f7fa';ctx.fillText(energie>0.01?'Flattern: tippen ('+Math.round(energie*5)+' übrig)':'Keine Puste mehr',W/2,by-8)}
+  ctx.font='600 12px Rubik, system-ui, sans-serif';ctx.textAlign='center';ctx.fillStyle='#f4f7fa';ctx.fillText((energie>=0.2?'Flattern: tippen ('+Math.floor(energie*5+1e-6)+' übrig)':'Keine Puste mehr')+(ball.laedt?' · lädt auf':''),W/2,by-8)}
 function felsen(){const y=BODEN-KANTE;
   ctx.fillStyle='#5d6b78';ctx.beginPath();ctx.moveTo(BOCK_X-190,BODEN);ctx.lineTo(BOCK_X-170,y+40);ctx.lineTo(BOCK_X-120,y+10);ctx.lineTo(BOCK_X-80,y+60);ctx.lineTo(BOCK_X-70,BODEN);ctx.fill();
   ctx.fillStyle='#6f7e8c';ctx.beginPath();ctx.moveTo(BOCK_X-170,y+30);ctx.lineTo(FALL_X+12,y+4);ctx.lineTo(FALL_X+8,y+22);ctx.lineTo(BOCK_X-100,y+42);ctx.fill();

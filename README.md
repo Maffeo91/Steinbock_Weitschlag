@@ -8,7 +8,7 @@ Ein kleines Browserspiel für den Winter: Das Murmeli springt vom Felsen, der St
 
 1. Tippen, klicken oder Leertaste: Das Murmeli springt vom Felsen.
 2. Nochmals im richtigen Moment: Der Steinbock schlägt. Früh = steil, spät = flach.
-3. Im Flug tippen: Das Murmeli schlägt mit den Armen wie mit Flügeln und gewinnt Höhe, höchstens fünfmal.
+3. Im Flug tippen: Das Murmeli schlägt mit den Armen wie mit Flügeln und gewinnt Höhe. Höchstens fünf Schläge auf Vorrat, nach einer Sekunde Pause lädt die Puste wieder auf.
 4. Flach landen gibt eine Bauchlandung mit langer Rutschpartie. Eis rutscht weit, Schneehaufen bremsen. Wer steil landet, steckt kopfüber im Schnee.
 
 Mit Esc startest du jederzeit neu. Der Rekord bleibt im Browser gespeichert. Auf dem Handy lässt sich das Spiel über «Zum Home-Bildschirm» wie eine App installieren.
